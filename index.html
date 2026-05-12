@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Carta Estructurada — Sistema de Control de Facturación</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #ffffff;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 32px 24px 40px;
+  }
+
+  .page {
+    width: 960px;
+    background: #ffffff;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 28px;
+    border-bottom: 2px solid #185FA5;
+    padding-bottom: 18px;
+  }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #0C447C;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .header p {
+    font-size: 13px;
+    color: #5F5E5A;
+  }
+  .header .org {
+    display: inline-block;
+    margin-top: 8px;
+    background: #E6F1FB;
+    color: #185FA5;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 14px;
+    border-radius: 99px;
+  }
+
+  /* ── DIAGRAM ── */
+  .diagram {
+    width: 100%;
+  }
+
+  /* Row layout */
+  .row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    position: relative;
+  }
+
+  /* Level labels */
+  .level-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #888780;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  /* ── NODE styles ── */
+  .node {
+    border-radius: 8px;
+    text-align: center;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Level 0 */
+  .node-l0 {
+    background: #E6F1FB;
+    border: 1.5px solid #185FA5;
+    width: 220px;
+    padding: 12px 16px;
+  }
+  .node-l0 .title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #0C447C;
+    line-height: 1.4;
+  }
+  .node-l0 .sub {
+    font-size: 11px;
+    color: #185FA5;
+    margin-top: 2px;
+  }
+
+  /* Level 1 */
+  .node-l1 {
+    border-radius: 8px;
+    text-align: center;
+    padding: 9px 10px;
+    width: 158px;
+  }
+  .node-l1 .title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .node-l1 .sub {
+    font-size: 10px;
+    margin-top: 2px;
+    font-style: italic;
+  }
+
+  .node-clientes  { background: #EAF3DE; border: 1.5px solid #3B6D11; }
+  .node-clientes .title  { color: #27500A; }
+  .node-clientes .sub    { color: #3B6D11; }
+
+  .node-proveed   { background: #EAF3DE; border: 1.5px solid #3B6D11; }
+  .node-proveed .title   { color: #27500A; }
+  .node-proveed .sub     { color: #3B6D11; }
+
+  .node-factura   { background: #FAEEDA; border: 2px solid #BA7517; }
+  .node-factura .title   { color: #633806; }
+  .node-factura .sub     { color: #854F0B; }
+
+  .node-cobranza  { background: #FAECE7; border: 1.5px solid #993C1D; }
+  .node-cobranza .title  { color: #4A1B0C; }
+  .node-cobranza .sub    { color: #993C1D; }
+
+  .node-reportes  { background: #EEEDFE; border: 1.5px solid #534AB7; }
+  .node-reportes .title  { color: #26215C; }
+  .node-reportes .sub    { color: #534AB7; }
+
+  /* Level 2 sub-nodes */
+  .node-l2 {
+    border-radius: 6px;
+    text-align: center;
+    padding: 7px 8px;
+    width: 120px;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+  .sub-clientes  { background: #f4f9ec; border: 1px solid #639922; color: #3B6D11; }
+  .sub-proveed   { background: #f4f9ec; border: 1px solid #639922; color: #3B6D11; }
+  .sub-factura   { background: #fef6e6; border: 1px solid #BA7517; color: #854F0B; }
+  .sub-cobranza  { background: #fdf0eb; border: 1px solid #D85A30; color: #993C1D; }
+  .sub-reportes  { background: #F5F4FE; border: 1px solid #7F77DD; color: #534AB7; }
+
+  /* ── SVG connector canvas ── */
+  .connector-layer {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* Spacing helpers */
+  .gap-v-sm  { height: 0; }   /* replaced by SVG */
+  .gap-v-md  { height: 0; }
+  .gap-h-sm  { width: 10px; }
+  .gap-h-md  { width: 14px; }
+
+  /* Section wrappers */
+  .section-l0 { margin-bottom: 0; }
+  .section-l1 { margin-bottom: 0; }
+  .section-l2 { }
+
+  /* Group: one module column with its subs */
+  .module-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .subs-row {
+    display: flex;
+    gap: 6px;
+    margin-top: 0;
+    align-items: flex-start;
+  }
+
+  /* connector SVG wrapper per module group */
+  .col-connectors {
+    width: 100%;
+    height: 48px;
+    position: relative;
+  }
+  .col-connectors svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* Between L0 and L1 */
+  .trunk-connectors {
+    width: 100%;
+    height: 60px;
+    position: relative;
+  }
+  .trunk-connectors svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  /* footer */
+  .footer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 10px;
+    color: #888780;
+    border-top: 1px solid #E0DED8;
+    padding-top: 10px;
+  }
+
+  /* Legend */
+  .legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 18px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: #5F5E5A;
+  }
+  .legend-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1px solid;
+    flex-shrink: 0;
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>Carta Estructurada</h1>
+    <p>Resumen Visual — Esquema Top-Down</p>
+    <div class="org">Sistema de Control de Facturación · Empresa Comercial S.A.</div>
+  </div>
+
+  <!-- DIAGRAM -->
+  <div class="diagram" id="diagram">
+
+    <!-- NIVEL 0 -->
+    <div class="level-label">Nivel 0 · Propósito del sistema</div>
+    <div class="row" style="justify-content:center; margin-bottom:0;">
+      <div class="node node-l0" id="n0">
+        <div class="title">Sistema de Control</div>
+        <div class="sub">de Facturación</div>
+      </div>
+    </div>
+
+    <!-- TRUNK: L0 → L1 connectors (SVG drawn by JS) -->
+    <div class="trunk-connectors" id="trunk-zone">
+      <svg id="trunk-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+
+    <!-- NIVEL 1 -->
+    <div class="level-label">Nivel 1 · Módulos principales</div>
+    <div class="row" id="l1-row" style="gap:14px; margin-bottom:0;">
+
+      <div class="module-col" id="col-clientes">
+        <div class="node node-l1 node-clientes" id="n-clientes">
+          <div class="title">Gestión de<br>Clientes</div>
+          <div class="sub">Módulo 1</div>
+        </div>
+        <div class="col-connectors" id="cc-clientes">
+          <svg xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="subs-row">
+          <div class="node-l2 sub-clientes">Registrar</div>
+          <div class="node-l2 sub-clientes">Modificar</div>
+          <div class="node-l2 sub-clientes">Consultar</div>
+          <div class="node-l2 sub-clientes">Eliminar</div>
+        </div>
+      </div>
+
+      <div class="module-col" id="col-proveed">
+        <div class="node node-l1 node-proveed" id="n-proveed">
+          <div class="title">Gestión de<br>Proveedores</div>
+          <div class="sub">Módulo 2</div>
+        </div>
+        <div class="col-connectors" id="cc-proveed">
+          <svg xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="subs-row">
+          <div class="node-l2 sub-proveed">Registrar</div>
+          <div class="node-l2 sub-proveed">Modificar</div>
+          <div class="node-l2 sub-proveed">Consultar</div>
+        </div>
+      </div>
+
+      <div class="module-col" id="col-factura">
+        <div class="node node-l1 node-factura" id="n-factura">
+          <div class="title">Facturación</div>
+          <div class="sub">Módulo núcleo</div>
+        </div>
+        <div class="col-connectors" id="cc-factura">
+          <svg xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="subs-row">
+          <div class="node-l2 sub-factura">Emitir<br>Factura</div>
+          <div class="node-l2 sub-factura">Consultar<br>Factura</div>
+          <div class="node-l2 sub-factura">Anular<br>Factura</div>
+          <div class="node-l2 sub-factura">Imprimir</div>
+        </div>
+      </div>
+
+      <div class="module-col" id="col-cobranza">
+        <div class="node node-l1 node-cobranza" id="n-cobranza">
+          <div class="title">Cobranzas</div>
+          <div class="sub">Módulo 4</div>
+        </div>
+        <div class="col-connectors" id="cc-cobranza">
+          <svg xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="subs-row">
+          <div class="node-l2 sub-cobranza">Registrar<br>Pago</div>
+          <div class="node-l2 sub-cobranza">Estado de<br>Cuenta</div>
+          <div class="node-l2 sub-cobranza">Generar<br>Recordat.</div>
+        </div>
+      </div>
+
+      <div class="module-col" id="col-reportes">
+        <div class="node node-l1 node-reportes" id="n-reportes">
+          <div class="title">Reportes</div>
+          <div class="sub">Módulo 5</div>
+        </div>
+        <div class="col-connectors" id="cc-reportes">
+          <svg xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+        <div class="subs-row">
+          <div class="node-l2 sub-reportes">Reporte<br>Mensual</div>
+          <div class="node-l2 sub-reportes">Por<br>Cliente</div>
+          <div class="node-l2 sub-reportes">Reporte<br>Cobranzas</div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- NIVEL 2 label -->
+    <div class="level-label" style="margin-top:10px;">Nivel 2 · Sub-módulos</div>
+
+  </div><!-- /diagram -->
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#E6F1FB; border-color:#185FA5;"></div>
+      Nivel 0 — Sistema
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#EAF3DE; border-color:#3B6D11;"></div>
+      Clientes / Proveedores
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#FAEEDA; border-color:#BA7517;"></div>
+      Facturación
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#FAECE7; border-color:#993C1D;"></div>
+      Cobranzas
+    </div>
+    <div class="legend-item">
+      <div class="legend-swatch" style="background:#EEEDFE; border-color:#534AB7;"></div>
+      Reportes
+    </div>
+  </div>
+
+  <div class="footer">
+    Análisis y Diseño de Sistemas de Información · Metodología Top-Down · Empresa Comercial S.A.
+  </div>
+
+</div>
+
+<script>
+function drawTrunk() {
+  const n0 = document.getElementById('n0');
+  const trunkZone = document.getElementById('trunk-zone');
+  const svg = document.getElementById('trunk-svg');
+  const l1Row = document.getElementById('l1-row');
+  const modules = ['n-clientes','n-proveed','n-factura','n-cobranza','n-reportes'];
+
+  const trunkRect = trunkZone.getBoundingClientRect();
+  const n0Rect = n0.getBoundingClientRect();
+
+  const n0CenterX = n0Rect.left + n0Rect.width / 2 - trunkRect.left;
+  const lineColor = '#888780';
+
+  const l1Rects = modules.map(id => {
+    const el = document.getElementById(id);
+    const r = el.getBoundingClientRect();
+    return { cx: r.left + r.width / 2 - trunkRect.left };
+  });
+
+  const fromY = 0;
+  const midY = 30;
+  const toY = 58;
+
+  let paths = '';
+
+  paths += `<line x1="${n0CenterX}" y1="${fromY}" x2="${n0CenterX}" y2="${midY}" stroke="${lineColor}" stroke-width="1.2" fill="none"/>`;
+  const leftX = l1Rects[0].cx;
+  const rightX = l1Rects[4].cx;
+  paths += `<line x1="${leftX}" y1="${midY}" x2="${rightX}" y2="${midY}" stroke="${lineColor}" stroke-width="1.2" fill="none"/>`;
+
+  l1Rects.forEach(r => {
+    paths += `<line x1="${r.cx}" y1="${midY}" x2="${r.cx}" y2="${toY}" stroke="${lineColor}" stroke-width="1.2" fill="none"/>`;
+  });
+
+  svg.innerHTML = paths;
+  svg.setAttribute('viewBox', `0 0 ${trunkRect.width} 60`);
+}
+
+function drawColConnectors(colId, svgContainerId, count, color) {
+  const col = document.getElementById(colId);
+  const zone = document.getElementById(svgContainerId);
+  const svg = zone.querySelector('svg');
+  const zoneRect = zone.getBoundingClientRect();
+  const l1Node = col.querySelector('.node-l1');
+  const l1Rect = l1Node.getBoundingClientRect();
+  const subs = col.querySelectorAll('.node-l2');
+
+  const fromX = l1Rect.left + l1Rect.width/2 - zoneRect.left;
+  const fromY = 0;
+  const midY = 24;
+  const toY = 48;
+
+  let paths = '';
+  paths += `<line x1="${fromX}" y1="${fromY}" x2="${fromX}" y2="${midY}" stroke="${color}" stroke-width="1" fill="none"/>`;
+
+  if (subs.length > 0) {
+    const subRects = Array.from(subs).map(s => {
+      const r = s.getBoundingClientRect();
+      return r.left + r.width/2 - zoneRect.left;
+    });
+    const leftSub = subRects[0];
+    const rightSub = subRects[subRects.length-1];
+    if (subRects.length > 1) {
+      paths += `<line x1="${leftSub}" y1="${midY}" x2="${rightSub}" y2="${midY}" stroke="${color}" stroke-width="1" fill="none"/>`;
+    }
+    subRects.forEach(cx => {
+      paths += `<line x1="${cx}" y1="${midY}" x2="${cx}" y2="${toY}" stroke="${color}" stroke-width="1" fill="none"/>`;
+    });
+  }
+
+  svg.innerHTML = paths;
+  svg.setAttribute('viewBox', `0 0 ${zoneRect.width} 48`);
+}
+
+function drawAll() {
+  drawTrunk();
+  drawColConnectors('col-clientes',  'cc-clientes',  4, '#3B6D11');
+  drawColConnectors('col-proveed',   'cc-proveed',   3, '#3B6D11');
+  drawColConnectors('col-factura',   'cc-factura',   4, '#BA7517');
+  drawColConnectors('col-cobranza',  'cc-cobranza',  3, '#993C1D');
+  drawColConnectors('col-reportes',  'cc-reportes',  3, '#534AB7');
+}
+
+window.addEventListener('load', () => { setTimeout(drawAll, 80); });
+window.addEventListener('resize', drawAll);
+</script>
+</body>
+</html>
